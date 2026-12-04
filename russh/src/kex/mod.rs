@@ -19,6 +19,7 @@ mod curve25519;
 pub mod dh;
 mod ecdh_nistp;
 mod hybrid_mlkem;
+mod hybrid_mlkem_nistp;
 mod none;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -38,6 +39,7 @@ use digest::Digest;
 use ecdh_nistp::{EcdhNistP256KexType, EcdhNistP384KexType, EcdhNistP521KexType};
 use enum_dispatch::enum_dispatch;
 use hybrid_mlkem::MlKem768X25519KexType;
+use hybrid_mlkem_nistp::{MlKem1024NistP384KexType, MlKem768NistP256KexType};
 use p256::NistP256;
 use p384::NistP384;
 use p521::NistP521;
@@ -146,6 +148,8 @@ pub(crate) enum KexAlgorithm {
     EcdhNistP384Kex(ecdh_nistp::EcdhNistPKex<NistP384, Sha384>),
     EcdhNistP521Kex(ecdh_nistp::EcdhNistPKex<NistP521, Sha512>),
     MlKem768X25519Kex(hybrid_mlkem::MlKem768X25519Kex),
+    MlKem768NistP256Kex(hybrid_mlkem_nistp::MlKemNistPKex<ml_kem::MlKem768, NistP256, Sha256>),
+    MlKem1024NistP384Kex(hybrid_mlkem_nistp::MlKemNistPKex<ml_kem::MlKem1024, NistP384, Sha384>),
     None(none::NoneKexAlgorithm),
 }
 
@@ -245,6 +249,10 @@ pub const CURVE25519: Name = Name("curve25519-sha256");
 pub const CURVE25519_PRE_RFC_8731: Name = Name("curve25519-sha256@libssh.org");
 /// `mlkem768x25519-sha256`
 pub const MLKEM768X25519_SHA256: Name = Name("mlkem768x25519-sha256");
+/// `mlkem768nistp256-sha256` (RFC 10042)
+pub const MLKEM768NISTP256_SHA256: Name = Name("mlkem768nistp256-sha256");
+/// `mlkem1024nistp384-sha384` (RFC 10042)
+pub const MLKEM1024NISTP384_SHA384: Name = Name("mlkem1024nistp384-sha384");
 /// `diffie-hellman-group-exchange-sha1`.
 pub const DH_GEX_SHA1: Name = Name("diffie-hellman-group-exchange-sha1");
 /// `diffie-hellman-group-exchange-sha256`.
@@ -294,10 +302,14 @@ const _ECDH_SHA2_NISTP256: EcdhNistP256KexType = EcdhNistP256KexType {};
 const _ECDH_SHA2_NISTP384: EcdhNistP384KexType = EcdhNistP384KexType {};
 const _ECDH_SHA2_NISTP521: EcdhNistP521KexType = EcdhNistP521KexType {};
 const _MLKEM768X25519_SHA256: MlKem768X25519KexType = MlKem768X25519KexType {};
+const _MLKEM768NISTP256_SHA256: MlKem768NistP256KexType = MlKem768NistP256KexType {};
+const _MLKEM1024NISTP384_SHA384: MlKem1024NistP384KexType = MlKem1024NistP384KexType {};
 const _NONE: none::NoneKexType = none::NoneKexType {};
 
 pub const ALL_KEX_ALGORITHMS: &[&Name] = &[
     &MLKEM768X25519_SHA256,
+    &MLKEM768NISTP256_SHA256,
+    &MLKEM1024NISTP384_SHA384,
     &CURVE25519,
     &CURVE25519_PRE_RFC_8731,
     &DH_GEX_SHA1,
@@ -319,6 +331,8 @@ pub(crate) static KEXES: LazyLock<HashMap<&'static Name, &(dyn KexType + Send + 
     LazyLock::new(|| {
         let mut h: HashMap<&'static Name, &(dyn KexType + Send + Sync)> = HashMap::new();
         h.insert(&MLKEM768X25519_SHA256, &_MLKEM768X25519_SHA256);
+        h.insert(&MLKEM768NISTP256_SHA256, &_MLKEM768NISTP256_SHA256);
+        h.insert(&MLKEM1024NISTP384_SHA384, &_MLKEM1024NISTP384_SHA384);
         h.insert(&CURVE25519, &_CURVE25519);
         h.insert(&CURVE25519_PRE_RFC_8731, &_CURVE25519);
         h.insert(&DH_GEX_SHA1, &_DH_GEX_SHA1);
